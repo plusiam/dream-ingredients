@@ -693,9 +693,36 @@
 
   /* ── 프린트 스타일 ── */
   @media print {
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     .steps-nav, .btn-row, .header, .container { display: none !important; }
-    .result-overlay { display: flex !important; position: static !important; background: none !important; padding: 0 !important; }
-    .result-modal { box-shadow: none !important; max-height: none !important; padding: 20px !important; animation: none !important; }
+    .result-overlay {
+      display: flex !important;
+      position: static !important;
+      background: none !important;
+      padding: 0 !important;
+    }
+    .result-modal {
+      box-shadow: none !important;
+      max-height: none !important;
+      padding: 28px !important;
+      animation: none !important;
+      page-break-inside: avoid !important;
+    }
+    .result-modal.theme-nature,
+    .result-modal.theme-ocean,
+    .result-modal.theme-spring,
+    .result-modal.theme-galaxy {
+      background: inherit !important;
+      color: inherit !important;
+    }
+    .result-section {
+      background: inherit !important;
+      page-break-inside: avoid !important;
+    }
+    .result-photo {
+      border: 4px solid inherit !important;
+      box-shadow: 0 2px 12px rgba(0,0,0,.1) !important;
+    }
     .action-btns, .close-btn, .reset-btn { display: none !important; }
     body { background: #fff !important; }
   }
@@ -1305,19 +1332,24 @@ function saveAsImage() {
   btns.forEach(b => b.style.display = 'none');
 
   html2canvas(modal, {
-    scale: 2,
-    backgroundColor: '#ffffff',
+    scale: 3,
+    backgroundColor: null,
     useCORS: true,
     logging: false,
+    allowTaint: true,
+    imageTimeout: 0,
+    width: modal.offsetWidth,
+    height: modal.offsetHeight,
   }).then(canvas => {
     btns.forEach(b => b.style.display = '');
     const link = document.createElement('a');
     const stu = getStudentInfo();
     const filename = stu.name !== '나' ? `꿈재료카드_${stu.infoLine.replace(/\s/g, '_')}.png` : '꿈재료카드.png';
     link.download = filename;
-    link.href = canvas.toDataURL('image/png');
+    link.href = canvas.toDataURL('image/png', 1.0);
     link.click();
-  }).catch(() => {
+  }).catch(err => {
+    console.error('Image capture error:', err);
     btns.forEach(b => b.style.display = '');
     alert('이미지 저장에 실패했어요. 인쇄 기능을 이용해 주세요.');
   });
