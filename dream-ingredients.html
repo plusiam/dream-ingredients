@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>나의 꿈 재료 찾기 🌱</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
+
+  :root {
+    --primary: #4A6FA5;
+    --primary-light: #EBF0F7;
+    --accent: #E8835F;
+    --accent-light: #FFF0EB;
+    --green: #5BA37C;
+    --green-light: #E8F5EE;
+    --yellow: #E8B93E;
+    --yellow-light: #FFF8E6;
+    --purple: #8B6DB0;
+    --purple-light: #F3EDF8;
+    --bg: #FAFBFD;
+    --text: #2C3E50;
+    --text-light: #6C7A89;
+    --card-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    --radius: 16px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* ── 헤더 ── */
+  .header {
+    background: linear-gradient(135deg, var(--primary) 0%, #6B8DC7 100%);
+    color: #fff;
+    padding: 32px 24px 28px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -20px; left: 0; right: 0;
+    height: 40px;
+    background: var(--bg);
+    border-radius: 50% 50% 0 0;
+  }
+  .header .unit { font-size: 13px; opacity: .8; letter-spacing: 1px; margin-bottom: 4px; }
+  .header h1 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+  .header .sub { font-size: 14px; opacity: .85; }
+
+  /* ── 컨테이너 ── */
+  .container { max-width: 640px; margin: 0 auto; padding: 20px; }
+
+  /* ── 스텝 네비 ── */
+  .steps-nav {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 24px;
+    padding: 4px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: var(--card-shadow);
+  }
+  .step-btn {
+    flex: 1;
+    padding: 10px 4px;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-light);
+    transition: all .25s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .step-btn .num {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: #e8ecf1;
+    color: var(--text-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    transition: all .25s;
+  }
+  .step-btn.active { color: var(--primary); background: var(--primary-light); }
+  .step-btn.active .num { background: var(--primary); color: #fff; }
+  .step-btn.done .num { background: var(--green); color: #fff; font-size: 0; }
+  .step-btn.done .num::after { content: '✓'; font-size: 12px; }
+
+  /* ── 섹션 공통 ── */
+  .section { display: none; animation: fadeIn .4s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  .section-card {
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--card-shadow);
+    padding: 28px 24px;
+    margin-bottom: 16px;
+  }
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-desc {
+    font-size: 14px;
+    color: var(--text-light);
+    margin-bottom: 20px;
+    line-height: 1.6;
+  }
+
+  /* ── 새로고침(초기화) 버튼 ── */
+  .reset-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    border: 2px solid #e8ecf1;
+    border-radius: 10px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-light);
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .reset-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+  .reset-btn .icon { font-size: 15px; }
+  .reset-top-wrap {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 8px;
+  }
+
+  /* ── STEP 1: 흥미 카드 ── */
+  .interest-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .interest-card {
+    border: 2px solid #e8ecf1;
+    border-radius: 12px;
+    padding: 14px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .25s;
+    user-select: none;
+    position: relative;
+  }
+  .interest-card:hover { border-color: var(--primary); background: var(--primary-light); }
+  .interest-card.selected {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    box-shadow: 0 0 0 3px rgba(74,111,165,.15);
+  }
+  .interest-card .emoji { font-size: 28px; display: block; margin-bottom: 4px; }
+  .interest-card .label { font-size: 13px; font-weight: 500; }
+  .interest-card .check {
+    position: absolute;
+    top: 6px; right: 6px;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-size: 11px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .interest-card.selected .check { display: flex; }
+
+  .custom-interest {
+    margin-top: 12px;
+    display: flex;
+    gap: 8px;
+  }
+  .custom-interest input {
+    flex: 1;
+    border: 2px solid #e8ecf1;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .custom-interest input:focus { outline: none; border-color: var(--primary); }
+  .custom-interest button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 10px;
+    background: var(--primary);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  /* ── STEP 2: 강점 슬라이더 ── */
+  .strength-item {
+    margin-bottom: 18px;
+    padding: 16px;
+    border-radius: 12px;
+    background: #f7f9fb;
+  }
+  .strength-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .strength-label { font-size: 15px; font-weight: 500; }
+  .strength-value {
+    font-size: 13px;
+    color: var(--primary);
+    font-weight: 700;
+    min-width: 20px;
+    text-align: right;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #e0e5ec 0%, #e0e5ec 100%);
+    outline: none;
+    margin: 0;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--primary);
+    border: 3px solid #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,.2);
+    cursor: pointer;
+  }
+
+  /* ── STEP 3: 가치관 순위 ── */
+  .value-list { list-style: none; }
+  .value-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    background: #f7f9fb;
+    border-radius: 12px;
+    cursor: grab;
+    user-select: none;
+    transition: all .2s;
+    border: 2px solid transparent;
+  }
+  .value-item:active { cursor: grabbing; }
+  .value-item.dragging {
+    opacity: .6;
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+  .value-rank {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .value-rank.gold { background: #FFF3D6; color: #C58F00; }
+  .value-rank.silver { background: #EBEDEF; color: #6C7A89; }
+  .value-rank.bronze { background: #FDEBD8; color: #B86E35; }
+  .value-rank.normal { background: #e8ecf1; color: var(--text-light); }
+  .value-emoji { font-size: 22px; }
+  .value-text { font-size: 14px; font-weight: 500; flex: 1; }
+  .value-handle { color: #c5cdd6; font-size: 18px; }
+
+  .value-reason { margin-top: 16px; }
+  .value-reason label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .value-reason textarea {
+    width: 100%;
+    border: 2px solid #e8ecf1;
+    border-radius: 10px;
+    padding: 12px;
+    font-family: inherit;
+    font-size: 14px;
+    resize: vertical;
+    min-height: 70px;
+    line-height: 1.6;
+  }
+  .value-reason textarea:focus { outline: none; border-color: var(--primary); }
+
+  /* ── STEP 4: 꿈 재료 모으기 ── */
+  .recipe-card {
+    background: linear-gradient(135deg, #f9f6f2 0%, #fefcfa 100%);
+    border: 2px dashed #ddd3c4;
+    border-radius: var(--radius);
+    padding: 28px 24px;
+    text-align: center;
+    position: relative;
+  }
+  .recipe-title {
+    font-size: 22px;
+    font-weight: 900;
+    margin-bottom: 4px;
+    color: var(--accent);
+  }
+  .recipe-subtitle { font-size: 13px; color: var(--text-light); margin-bottom: 20px; }
+
+  .recipe-bowl {
+    width: 240px;
+    height: 140px;
+    margin: 0 auto 20px;
+    background: linear-gradient(180deg, #fff 0%, #f0ebe4 100%);
+    border-radius: 0 0 50% 50%;
+    border: 3px solid #d4c8b8;
+    border-top: none;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-end;
+    justify-content: center;
+    gap: 4px;
+    padding: 10px 16px;
+  }
+  .bowl-top {
+    width: 260px;
+    height: 16px;
+    background: #d4c8b8;
+    border-radius: 8px 8px 0 0;
+    margin: 0 auto;
+  }
+  .ingredient-tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    animation: popIn .3s ease;
+  }
+  @keyframes popIn { from { transform: scale(0); } to { transform: scale(1); } }
+  .tag-interest { background: var(--primary-light); color: var(--primary); }
+  .tag-strength { background: var(--green-light); color: var(--green); }
+  .tag-value { background: var(--yellow-light); color: #9A7200; }
+
+  .dream-input { margin-top: 20px; text-align: left; }
+  .dream-input label {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .dream-input textarea {
+    width: 100%;
+    border: 2px solid #e0d8ce;
+    border-radius: 12px;
+    padding: 14px;
+    font-family: inherit;
+    font-size: 15px;
+    resize: vertical;
+    min-height: 100px;
+    line-height: 1.7;
+    background: #fff;
+  }
+  .dream-input textarea:focus { outline: none; border-color: var(--accent); }
+
+  /* ── 버튼 ── */
+  .btn-row { display: flex; gap: 10px; margin-top: 20px; }
+  .btn {
+    flex: 1;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .btn-prev { background: #e8ecf1; color: var(--text-light); }
+  .btn-prev:hover { background: #dde3ea; }
+  .btn-next { background: var(--primary); color: #fff; }
+  .btn-next:hover { background: #3d5e8f; }
+  .btn-complete { background: var(--accent); color: #fff; }
+  .btn-complete:hover { background: #d4714d; }
+
+  /* ── 힌트 ── */
+  .hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--accent);
+    background: var(--accent-light);
+    padding: 4px 10px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+  }
+
+  /* ── 프로필 입력 (STEP 5) ── */
+  .profile-card {
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--card-shadow);
+    padding: 28px 24px;
+    text-align: center;
+  }
+  .camera-area {
+    width: 200px;
+    height: 200px;
+    margin: 16px auto;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 4px solid #e8ecf1;
+    position: relative;
+    background: #f0f2f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .camera-area video,
+  .camera-area img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .camera-placeholder {
+    font-size: 48px;
+    color: #c5cdd6;
+  }
+  .camera-btns {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 12px;
+  }
+  .cam-btn {
+    padding: 10px 20px;
+    border: 2px solid #e8ecf1;
+    border-radius: 10px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cam-btn:hover { border-color: var(--primary); background: var(--primary-light); }
+  .cam-btn.capture { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .cam-btn.capture:hover { background: #d4714d; }
+
+  .profile-fields {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .profile-fields input {
+    border: 2px solid #dde3ea;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-family: inherit;
+    transition: border-color .2s;
+  }
+  .profile-fields input:focus { outline: none; border-color: var(--primary); }
+  .profile-fields span { font-weight: 500; font-size: 14px; }
+  .skip-photo { font-size: 12px; color: var(--text-light); margin-top: 8px; cursor: pointer; text-decoration: underline; }
+
+  /* ── 템플릿 선택 ── */
+  .template-section {
+    margin-top: 20px;
+  }
+  .template-section h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  .template-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .template-card {
+    border: 3px solid #e8ecf1;
+    border-radius: 12px;
+    padding: 12px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .25s;
+    position: relative;
+  }
+  .template-card:hover { border-color: var(--primary); }
+  .template-card.selected {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(74,111,165,.2);
+  }
+  .template-card .preview {
+    width: 100%;
+    height: 60px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+  }
+  .template-card .tname { font-size: 11px; font-weight: 600; }
+
+  /* ── 결과 화면 ── */
+  .result-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.4);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .result-overlay.show { display: flex; }
+  .result-modal {
+    background: #fff;
+    border-radius: 20px;
+    padding: 32px 28px;
+    max-width: 500px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    animation: slideUp .4s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  .result-header { text-align: center; margin-bottom: 20px; }
+  .result-photo {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    margin: 0 auto 12px;
+    overflow: hidden;
+    border: 4px solid #fff;
+    box-shadow: 0 2px 12px rgba(0,0,0,.1);
+  }
+  .result-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .result-header h2 { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .result-info {
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-light);
+    margin-bottom: 16px;
+  }
+
+  .result-section {
+    margin-bottom: 16px;
+    padding: 16px;
+    border-radius: 12px;
+  }
+  .result-section h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .result-section.interests { background: var(--primary-light); }
+  .result-section.strengths { background: var(--green-light); }
+  .result-section.values { background: var(--yellow-light); }
+  .result-section.dream { background: var(--purple-light); }
+  .result-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .result-tag {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    background: rgba(255,255,255,.7);
+  }
+  .result-text {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text);
+  }
+
+  .close-btn {
+    display: block;
+    width: 100%;
+    margin-top: 16px;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    background: var(--primary);
+    color: #fff;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .action-btns { display: flex; gap: 8px; margin-top: 12px; }
+  .action-btn {
+    flex: 1;
+    padding: 12px 8px;
+    border: 2px solid #e8ecf1;
+    border-radius: 12px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all .2s;
+  }
+  .action-btn:hover { border-color: var(--primary); background: var(--primary-light); }
+
+  /* ── 테마별 결과 카드 스타일 ── */
+  .result-modal.theme-nature {
+    background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 50%, #fff8e1 100%);
+  }
+  .result-modal.theme-nature .result-photo { border-color: #81c784; }
+  .result-modal.theme-nature .result-header h2 { color: #2e7d32; }
+
+  .result-modal.theme-ocean {
+    background: linear-gradient(135deg, #e3f2fd 0%, #e0f7fa 50%, #f3e5f5 100%);
+  }
+  .result-modal.theme-ocean .result-photo { border-color: #4fc3f7; }
+  .result-modal.theme-ocean .result-header h2 { color: #0277bd; }
+
+  .result-modal.theme-spring {
+    background: linear-gradient(135deg, #fce4ec 0%, #fff3e0 50%, #fce4ec 100%);
+  }
+  .result-modal.theme-spring .result-photo { border-color: #f48fb1; }
+  .result-modal.theme-spring .result-header h2 { color: #c2185b; }
+
+  .result-modal.theme-galaxy {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    color: #e8e8e8;
+  }
+  .result-modal.theme-galaxy .result-photo { border-color: #bb86fc; }
+  .result-modal.theme-galaxy .result-header h2 { color: #bb86fc; }
+  .result-modal.theme-galaxy .result-info { color: #aaa; }
+  .result-modal.theme-galaxy .result-section { background: rgba(255,255,255,.08); }
+  .result-modal.theme-galaxy .result-section h3 { color: #e0e0e0; }
+  .result-modal.theme-galaxy .result-text { color: #ccc; }
+  .result-modal.theme-galaxy .result-tag { background: rgba(255,255,255,.12); color: #e0e0e0; }
+  .result-modal.theme-galaxy .close-btn { background: #bb86fc; color: #1a1a2e; }
+  .result-modal.theme-galaxy .action-btn { border-color: rgba(255,255,255,.15); color: #ddd; background: rgba(255,255,255,.05); }
+
+  /* ── 반응형 ── */
+  @media (max-width: 480px) {
+    .interest-grid { grid-template-columns: repeat(2, 1fr); }
+    .header h1 { font-size: 22px; }
+    .recipe-bowl { width: 200px; height: 120px; }
+    .bowl-top { width: 220px; }
+    .template-grid { grid-template-columns: repeat(2, 1fr); }
+    .camera-area { width: 160px; height: 160px; }
+  }
+
+  /* ── 프린트 스타일 ── */
+  @media print {
+    .steps-nav, .btn-row, .header, .container { display: none !important; }
+    .result-overlay { display: flex !important; position: static !important; background: none !important; padding: 0 !important; }
+    .result-modal { box-shadow: none !important; max-height: none !important; padding: 20px !important; animation: none !important; }
+    .action-btns, .close-btn, .reset-btn { display: none !important; }
+    body { background: #fff !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 헤더 -->
+<div class="header">
+  <div class="unit">6학년 도덕 · 1단원 1차시</div>
+  <h1>나의 꿈 재료 찾기 🌱</h1>
+  <div class="sub">나를 탐색하고, 꿈의 재료를 모아 보아요</div>
+</div>
+
+<div class="container">
+
+  <!-- 스텝 네비 -->
+  <div class="steps-nav">
+    <button class="step-btn active" onclick="goStep(0)">
+      <span class="num">1</span>흥미
+    </button>
+    <button class="step-btn" onclick="goStep(1)">
+      <span class="num">2</span>강점
+    </button>
+    <button class="step-btn" onclick="goStep(2)">
+      <span class="num">3</span>가치
+    </button>
+    <button class="step-btn" onclick="goStep(3)">
+      <span class="num">4</span>재료
+    </button>
+    <button class="step-btn" onclick="goStep(4)">
+      <span class="num">5</span>완성
+    </button>
+  </div>
+
+  <!-- ─── STEP 1: 흥미 발견 ─── -->
+  <div class="section active" id="step0">
+    <div class="reset-top-wrap">
+      <button class="reset-btn" onclick="resetAll()">
+        <span class="icon">🔄</span> 처음부터 다시하기
+      </button>
+    </div>
+    <div class="section-card">
+      <div class="section-title">💡 STEP 1. 흥미 발견</div>
+      <div class="section-desc">평소 내가 좋아하거나 시간 가는 줄 모르고 빠져드는 것을 골라 보세요.<br>여러 개를 선택할 수 있어요!</div>
+      <div class="hint">💬 3개 이상 선택하면 나의 흥미 패턴이 보여요</div>
+      <div class="interest-grid" id="interestGrid"></div>
+      <div class="custom-interest">
+        <input type="text" id="customInterest" placeholder="목록에 없다면 직접 입력!" maxlength="12"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomInterest();}">
+        <button onclick="addCustomInterest()">추가</button>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-next" onclick="goStep(1)">다음 →</button>
+    </div>
+  </div>
+
+  <!-- ─── STEP 2: 나의 강점 ─── -->
+  <div class="section" id="step1">
+    <div class="section-card">
+      <div class="section-title">💪 STEP 2. 나의 강점</div>
+      <div class="section-desc">각 항목에서 '나는 얼마나 잘하나?' 슬라이더를 움직여 보세요.</div>
+      <div class="hint">🪞 솔직하게! 잘하는 것도, 보통인 것도 모두 나의 모습이에요</div>
+      <div id="strengthList"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-prev" onclick="goStep(0)">← 이전</button>
+      <button class="btn btn-next" onclick="goStep(2)">다음 →</button>
+    </div>
+  </div>
+
+  <!-- ─── STEP 3: 소중한 가치 ─── -->
+  <div class="section" id="step2">
+    <div class="section-card">
+      <div class="section-title">⭐ STEP 3. 소중한 가치</div>
+      <div class="section-desc">내가 가장 소중하게 생각하는 것 순서대로 드래그해서 정렬해 보세요.</div>
+      <div class="hint">👆 위에 있을수록 나에게 더 중요한 가치예요</div>
+      <ul class="value-list" id="valueList"></ul>
+      <div class="value-reason">
+        <label>📝 1순위를 고른 이유를 적어 보세요</label>
+        <textarea id="valueReason" placeholder="예) 가족은 내가 힘들 때 항상 곁에 있어 주니까..."></textarea>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-prev" onclick="goStep(1)">← 이전</button>
+      <button class="btn btn-next" onclick="goStep(3)">다음 →</button>
+    </div>
+  </div>
+
+  <!-- ─── STEP 4: 꿈 재료 모으기 ─── -->
+  <div class="section" id="step3">
+    <div class="section-card">
+      <div class="section-title">🥣 STEP 4. 꿈 재료 모으기</div>
+      <div class="section-desc">앞에서 탐색한 나의 흥미, 강점, 가치를 모아 보았어요.<br>이 재료들로 어떤 꿈을 꿀 수 있을까요?</div>
+      <div class="recipe-card">
+        <div class="recipe-title" id="recipeOwner">나의 꿈 재료</div>
+        <div class="recipe-subtitle">흥미 + 강점 + 가치 = 나만의 꿈 재료</div>
+        <div class="bowl-top"></div>
+        <div class="recipe-bowl" id="recipeBowl"></div>
+      </div>
+      <div class="dream-input">
+        <label>✨ 이 재료들을 보며 떠오르는 나의 꿈이나 되고 싶은 모습을 자유롭게 써 보세요</label>
+        <textarea id="dreamText" placeholder="예) 나는 사람들의 이야기를 잘 들어주는 편이고, 글 쓰는 걸 좋아하니까 사람들에게 위로가 되는 글을 쓰는 작가가 되고 싶어요..."></textarea>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-prev" onclick="goStep(2)">← 이전</button>
+      <button class="btn btn-next" onclick="goStep(4)">다음: 프로필 꾸미기 →</button>
+    </div>
+  </div>
+
+  <!-- ─── STEP 5: 프로필 + 사진 + 템플릿 ─── -->
+  <div class="section" id="step4">
+    <div class="profile-card">
+      <div class="section-title" style="justify-content:center;">📸 나를 소개해요!</div>
+      <div class="section-desc">사진을 찍고, 이름을 적어 나만의 꿈 재료 카드를 완성해요.</div>
+
+      <!-- 카메라 영역 -->
+      <div class="camera-area" id="cameraArea">
+        <video id="cameraVideo" autoplay playsinline style="display:none;"></video>
+        <img id="capturedPhoto" style="display:none;" alt="내 사진">
+        <span class="camera-placeholder" id="cameraPlaceholder">📷</span>
+      </div>
+      <div class="camera-btns" id="cameraBtns">
+        <button class="cam-btn" onclick="startCamera()" id="btnOpenCam">📷 카메라 열기</button>
+        <button class="cam-btn capture" onclick="capturePhoto()" id="btnCapture" style="display:none;">📸 찍기!</button>
+        <button class="cam-btn" onclick="retakePhoto()" id="btnRetake" style="display:none;">🔄 다시 찍기</button>
+      </div>
+      <div class="skip-photo" onclick="skipPhoto()">사진 없이 진행하기</div>
+
+      <!-- 학반·이름 -->
+      <div class="profile-fields">
+        <input type="text" id="studentGrade" placeholder="학년" maxlength="1" style="max-width:60px; text-align:center;">
+        <span>학년</span>
+        <input type="text" id="studentClass" placeholder="반" maxlength="2" style="max-width:52px; text-align:center;">
+        <span>반</span>
+        <input type="text" id="studentNum" placeholder="번" maxlength="2" style="max-width:52px; text-align:center;">
+        <span>번</span>
+        <input type="text" id="studentName" placeholder="이름" maxlength="10" style="max-width:120px;">
+      </div>
+
+      <!-- 템플릿 선택 -->
+      <div class="template-section">
+        <h3>🎨 카드 스타일을 골라 보세요</h3>
+        <div class="template-grid">
+          <div class="template-card selected" data-theme="nature" onclick="selectTemplate(this)">
+            <div class="preview" style="background: linear-gradient(135deg, #e8f5e9, #fff8e1);"></div>
+            <div class="tname">🌿 자연</div>
+          </div>
+          <div class="template-card" data-theme="ocean" onclick="selectTemplate(this)">
+            <div class="preview" style="background: linear-gradient(135deg, #e3f2fd, #f3e5f5);"></div>
+            <div class="tname">🌊 바다</div>
+          </div>
+          <div class="template-card" data-theme="spring" onclick="selectTemplate(this)">
+            <div class="preview" style="background: linear-gradient(135deg, #fce4ec, #fff3e0);"></div>
+            <div class="tname">🌸 봄꽃</div>
+          </div>
+          <div class="template-card" data-theme="galaxy" onclick="selectTemplate(this)">
+            <div class="preview" style="background: linear-gradient(135deg, #1a1a2e, #0f3460);"></div>
+            <div class="tname">🌟 우주</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-prev" onclick="goStep(3)">← 이전</button>
+      <button class="btn btn-complete" onclick="showResult()">완성! 🎉</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- 결과 모달 -->
+<div class="result-overlay" id="resultOverlay" onclick="closeResult(event)">
+  <div class="result-modal theme-nature" id="resultModal">
+    <div class="result-header">
+      <div class="result-photo" id="resultPhotoWrap" style="display:none;">
+        <img id="resultPhoto" src="" alt="내 사진">
+      </div>
+      <div class="emoji" id="resultEmoji">🌟</div>
+      <h2 id="resultName">나의 꿈 재료 카드</h2>
+      <div class="result-info" id="resultInfo"></div>
+    </div>
+
+    <div class="result-section interests">
+      <h3>💡 나의 흥미</h3>
+      <div class="result-tags" id="resultInterests"></div>
+    </div>
+    <div class="result-section strengths">
+      <h3>💪 나의 강점 TOP 3</h3>
+      <div class="result-tags" id="resultStrengths"></div>
+    </div>
+    <div class="result-section values">
+      <h3>⭐ 가장 소중한 가치</h3>
+      <div class="result-text" id="resultValues"></div>
+    </div>
+    <div class="result-section dream">
+      <h3>🌱 나의 꿈 한 마디</h3>
+      <div class="result-text" id="resultDream"></div>
+    </div>
+
+    <div class="action-btns">
+      <button class="action-btn" onclick="printResult()">🖨️ 인쇄하기</button>
+      <button class="action-btn" onclick="saveAsImage()">📷 이미지 저장</button>
+    </div>
+    <button class="close-btn" onclick="closeResultBtn()">돌아가기</button>
+    <button class="reset-btn" style="width:100%; justify-content:center; margin-top:8px;" onclick="resetAll()">
+      <span class="icon">🔄</span> 처음부터 다시하기
+    </button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+// ── 데이터 ──
+const INTERESTS = [
+  { emoji: '📚', label: '읽기·글쓰기' },
+  { emoji: '🎨', label: '그리기·만들기' },
+  { emoji: '🎵', label: '음악·노래' },
+  { emoji: '⚽', label: '운동·스포츠' },
+  { emoji: '🔬', label: '과학·실험' },
+  { emoji: '💻', label: '컴퓨터·코딩' },
+  { emoji: '🌿', label: '자연·동물' },
+  { emoji: '🧮', label: '수학·퍼즐' },
+  { emoji: '🎭', label: '연기·표현' },
+  { emoji: '🍳', label: '요리·베이킹' },
+  { emoji: '📸', label: '사진·영상' },
+  { emoji: '🤝', label: '사람 돕기' },
+  { emoji: '✈️', label: '여행·탐험' },
+  { emoji: '🎮', label: '게임·전략' },
+  { emoji: '📐', label: '설계·건축' },
+];
+
+const STRENGTHS = [
+  { emoji: '🗣️', label: '말하기(발표, 설명)', key: 'speak' },
+  { emoji: '👂', label: '경청하기(잘 들어주기)', key: 'listen' },
+  { emoji: '✍️', label: '글로 표현하기', key: 'write' },
+  { emoji: '🤔', label: '깊이 생각하기', key: 'think' },
+  { emoji: '🤝', label: '친구와 협력하기', key: 'cooperate' },
+  { emoji: '🎯', label: '끈기 있게 해내기', key: 'persist' },
+  { emoji: '💡', label: '새로운 아이디어 내기', key: 'idea' },
+  { emoji: '🫶', label: '다른 사람 공감하기', key: 'empathy' },
+];
+
+const VALUES = [
+  { emoji: '👨‍👩‍👧‍👦', label: '가족', key: 'family' },
+  { emoji: '💛', label: '우정', key: 'friendship' },
+  { emoji: '📖', label: '배움', key: 'learning' },
+  { emoji: '🌍', label: '정의·공정', key: 'justice' },
+  { emoji: '🕊️', label: '평화·배려', key: 'peace' },
+  { emoji: '🏆', label: '도전·성취', key: 'challenge' },
+  { emoji: '🎨', label: '자유·창의', key: 'freedom' },
+  { emoji: '🤲', label: '나눔·봉사', key: 'sharing' },
+];
+
+// ── 상태 ──
+let currentStep = 0;
+let selectedInterests = new Set();
+let strengthValues = {};
+let valueOrder = VALUES.map(v => v.key);
+let dragItem = null;
+let capturedPhotoData = null;
+let selectedTheme = 'nature';
+let cameraStream = null;
+
+// ── 초기화 ──
+function init() {
+  renderInterests();
+  renderStrengths();
+  renderValues();
+}
+
+// ── STEP 1: 흥미 ──
+function renderInterests() {
+  const grid = document.getElementById('interestGrid');
+  grid.innerHTML = INTERESTS.map((item, i) => `
+    <div class="interest-card" data-idx="${i}" onclick="toggleInterest(this, '${item.label}')">
+      <span class="check">✓</span>
+      <span class="emoji">${item.emoji}</span>
+      <span class="label">${item.label}</span>
+    </div>
+  `).join('');
+}
+
+function toggleInterest(el, label) {
+  if (selectedInterests.has(label)) {
+    selectedInterests.delete(label);
+    el.classList.remove('selected');
+  } else {
+    selectedInterests.add(label);
+    el.classList.add('selected');
+  }
+}
+
+function addCustomInterest() {
+  const input = document.getElementById('customInterest');
+  const val = input.value.trim();
+  if (!val) return;
+  selectedInterests.add(val);
+  const grid = document.getElementById('interestGrid');
+  const div = document.createElement('div');
+  div.className = 'interest-card selected';
+  div.onclick = function() { toggleInterest(this, val); };
+  div.innerHTML = `<span class="check">✓</span><span class="emoji">✨</span><span class="label">${val}</span>`;
+  grid.appendChild(div);
+  input.value = '';
+}
+
+// ── STEP 2: 강점 ──
+function renderStrengths() {
+  const list = document.getElementById('strengthList');
+  STRENGTHS.forEach(s => { strengthValues[s.key] = 5; });
+  list.innerHTML = STRENGTHS.map(s => `
+    <div class="strength-item">
+      <div class="strength-top">
+        <span class="strength-label">${s.emoji} ${s.label}</span>
+        <span class="strength-value" id="sv-${s.key}">5</span>
+      </div>
+      <input type="range" min="1" max="10" value="5"
+        oninput="updateStrength('${s.key}', this.value, this)"
+        style="background: linear-gradient(90deg, var(--primary) 50%, #e0e5ec 50%);">
+    </div>
+  `).join('');
+}
+
+function updateStrength(key, val, el) {
+  strengthValues[key] = parseInt(val);
+  document.getElementById(`sv-${key}`).textContent = val;
+  const pct = ((val - 1) / 9) * 100;
+  el.style.background = `linear-gradient(90deg, var(--primary) ${pct}%, #e0e5ec ${pct}%)`;
+}
+
+// ── STEP 3: 가치관 드래그 정렬 ──
+function renderValues() {
+  const list = document.getElementById('valueList');
+  list.innerHTML = valueOrder.map((key, i) => {
+    const v = VALUES.find(x => x.key === key);
+    const rankClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : 'normal';
+    return `
+      <li class="value-item" draggable="true" data-key="${key}"
+          ondragstart="dragStart(event)" ondragover="dragOver(event)"
+          ondrop="drop(event)" ondragend="dragEnd(event)"
+          ontouchstart="touchStart(event)" ontouchmove="touchMove(event)" ontouchend="touchEnd(event)">
+        <span class="value-rank ${rankClass}">${i + 1}</span>
+        <span class="value-emoji">${v.emoji}</span>
+        <span class="value-text">${v.label}</span>
+        <span class="value-handle">⠿</span>
+      </li>
+    `;
+  }).join('');
+}
+
+function dragStart(e) {
+  dragItem = e.target.closest('.value-item');
+  dragItem.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+}
+function dragOver(e) {
+  e.preventDefault();
+  const target = e.target.closest('.value-item');
+  if (!target || target === dragItem) return;
+  const list = document.getElementById('valueList');
+  const items = [...list.children];
+  const dragIdx = items.indexOf(dragItem);
+  const targetIdx = items.indexOf(target);
+  if (dragIdx < targetIdx) target.after(dragItem);
+  else target.before(dragItem);
+}
+function drop(e) { e.preventDefault(); }
+function dragEnd(e) {
+  if (dragItem) dragItem.classList.remove('dragging');
+  dragItem = null;
+  updateValueOrder();
+}
+
+// 터치 지원
+let touchStartY = 0;
+let touchEl = null;
+function touchStart(e) {
+  touchEl = e.target.closest('.value-item');
+  touchStartY = e.touches[0].clientY;
+  touchEl.classList.add('dragging');
+}
+function touchMove(e) {
+  e.preventDefault();
+  if (!touchEl) return;
+  const touch = e.touches[0];
+  const target = document.elementFromPoint(touch.clientX, touch.clientY);
+  const item = target?.closest?.('.value-item');
+  if (item && item !== touchEl) {
+    const list = document.getElementById('valueList');
+    const items = [...list.children];
+    const dragIdx = items.indexOf(touchEl);
+    const targetIdx = items.indexOf(item);
+    if (dragIdx < targetIdx) item.after(touchEl);
+    else item.before(touchEl);
+  }
+}
+function touchEnd(e) {
+  if (touchEl) touchEl.classList.remove('dragging');
+  touchEl = null;
+  updateValueOrder();
+}
+
+function updateValueOrder() {
+  const items = document.querySelectorAll('.value-item');
+  valueOrder = [...items].map(el => el.dataset.key);
+  renderValues();
+}
+
+// ── STEP 4: 재료 모으기 ──
+function fillRecipe() {
+  const bowl = document.getElementById('recipeBowl');
+  bowl.innerHTML = '';
+  selectedInterests.forEach(label => {
+    bowl.innerHTML += `<span class="ingredient-tag tag-interest">${label}</span>`;
+  });
+  const topStrengths = Object.entries(strengthValues).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  topStrengths.forEach(([key]) => {
+    const s = STRENGTHS.find(x => x.key === key);
+    if (s) bowl.innerHTML += `<span class="ingredient-tag tag-strength">${s.label.split('(')[0]}</span>`;
+  });
+  valueOrder.slice(0, 2).forEach(key => {
+    const v = VALUES.find(x => x.key === key);
+    if (v) bowl.innerHTML += `<span class="ingredient-tag tag-value">${v.label}</span>`;
+  });
+}
+
+// ── 카메라 기능 ──
+function startCamera() {
+  const video = document.getElementById('cameraVideo');
+  const placeholder = document.getElementById('cameraPlaceholder');
+  const captured = document.getElementById('capturedPhoto');
+
+  navigator.mediaDevices.getUserMedia({
+    video: { facingMode: 'user', width: { ideal: 400 }, height: { ideal: 400 } }
+  }).then(stream => {
+    cameraStream = stream;
+    video.srcObject = stream;
+    video.style.display = 'block';
+    placeholder.style.display = 'none';
+    captured.style.display = 'none';
+    document.getElementById('btnOpenCam').style.display = 'none';
+    document.getElementById('btnCapture').style.display = 'inline-flex';
+    document.getElementById('btnRetake').style.display = 'none';
+  }).catch(err => {
+    alert('카메라를 열 수 없습니다.\n브라우저 카메라 권한을 확인해 주세요.');
+    console.error(err);
+  });
+}
+
+function capturePhoto() {
+  const video = document.getElementById('cameraVideo');
+  const canvas = document.createElement('canvas');
+  canvas.width = 400;
+  canvas.height = 400;
+  const ctx = canvas.getContext('2d');
+  // 정사각형 크롭 (중앙 기준)
+  const size = Math.min(video.videoWidth, video.videoHeight);
+  const sx = (video.videoWidth - size) / 2;
+  const sy = (video.videoHeight - size) / 2;
+  ctx.drawImage(video, sx, sy, size, size, 0, 0, 400, 400);
+  capturedPhotoData = canvas.toDataURL('image/png');
+
+  // 카메라 끄기
+  stopCamera();
+
+  // 미리보기 표시
+  const captured = document.getElementById('capturedPhoto');
+  captured.src = capturedPhotoData;
+  captured.style.display = 'block';
+  video.style.display = 'none';
+  document.getElementById('btnCapture').style.display = 'none';
+  document.getElementById('btnRetake').style.display = 'inline-flex';
+}
+
+function retakePhoto() {
+  capturedPhotoData = null;
+  document.getElementById('capturedPhoto').style.display = 'none';
+  startCamera();
+}
+
+function skipPhoto() {
+  capturedPhotoData = null;
+  stopCamera();
+  document.getElementById('cameraVideo').style.display = 'none';
+  document.getElementById('capturedPhoto').style.display = 'none';
+  document.getElementById('cameraPlaceholder').style.display = 'block';
+  document.getElementById('cameraPlaceholder').textContent = '😊';
+  document.getElementById('btnOpenCam').style.display = 'inline-flex';
+  document.getElementById('btnCapture').style.display = 'none';
+  document.getElementById('btnRetake').style.display = 'none';
+}
+
+function stopCamera() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+  }
+}
+
+// ── 템플릿 선택 ──
+function selectTemplate(el) {
+  document.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedTheme = el.dataset.theme;
+}
+
+// ── 학반 정보 헬퍼 ──
+function getStudentInfo() {
+  const grade = document.getElementById('studentGrade').value.trim();
+  const cls = document.getElementById('studentClass').value.trim();
+  const num = document.getElementById('studentNum').value.trim();
+  const name = document.getElementById('studentName').value.trim();
+  let info = '';
+  if (grade) info += `${grade}학년 `;
+  if (cls) info += `${cls}반 `;
+  if (num) info += `${num}번 `;
+  return { grade, cls, num, name: name || '나', infoLine: info + (name || '') };
+}
+
+// ── 네비게이션 ──
+function goStep(idx) {
+  if (idx === 3) fillRecipe();
+  if (idx === 4 && currentStep < 4) {
+    // STEP5 진입 시 카메라 정리
+  }
+
+  currentStep = idx;
+  document.querySelectorAll('.section').forEach((s, i) => {
+    s.classList.toggle('active', i === idx);
+  });
+  document.querySelectorAll('.step-btn').forEach((btn, i) => {
+    btn.classList.remove('active');
+    if (i === idx) btn.classList.add('active');
+    if (i < idx) btn.classList.add('done');
+    else btn.classList.remove('done');
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── 결과 ──
+function showResult() {
+  stopCamera(); // 카메라 끄기
+
+  const stu = getStudentInfo();
+  document.getElementById('resultName').textContent = `${stu.name}의 꿈 재료 카드`;
+  document.getElementById('resultInfo').textContent = stu.infoLine ? `📋 ${stu.infoLine}` : '';
+
+  // 사진 표시
+  const photoWrap = document.getElementById('resultPhotoWrap');
+  const resultEmoji = document.getElementById('resultEmoji');
+  if (capturedPhotoData) {
+    document.getElementById('resultPhoto').src = capturedPhotoData;
+    photoWrap.style.display = 'block';
+    resultEmoji.style.display = 'none';
+  } else {
+    photoWrap.style.display = 'none';
+    resultEmoji.style.display = 'block';
+  }
+
+  // 테마 적용
+  const modal = document.getElementById('resultModal');
+  modal.className = 'result-modal theme-' + selectedTheme;
+
+  // 흥미
+  const ri = document.getElementById('resultInterests');
+  ri.innerHTML = selectedInterests.size > 0
+    ? [...selectedInterests].map(l => `<span class="result-tag">${l}</span>`).join('')
+    : '<span class="result-tag">아직 선택하지 않았어요</span>';
+
+  // 강점 TOP 3
+  const rs = document.getElementById('resultStrengths');
+  const topS = Object.entries(strengthValues).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  rs.innerHTML = topS.map(([key, val]) => {
+    const s = STRENGTHS.find(x => x.key === key);
+    return `<span class="result-tag">${s.emoji} ${s.label.split('(')[0]} (${val}/10)</span>`;
+  }).join('');
+
+  // 가치
+  const rv = document.getElementById('resultValues');
+  const top3v = valueOrder.slice(0, 3).map((key, i) => {
+    const v = VALUES.find(x => x.key === key);
+    return `${i + 1}위 ${v.emoji} ${v.label}`;
+  });
+  const reason = document.getElementById('valueReason').value.trim();
+  rv.innerHTML = top3v.join(' · ') + (reason ? `<br><br><em>"${reason}"</em>` : '');
+
+  // 꿈
+  const rd = document.getElementById('resultDream');
+  const dream = document.getElementById('dreamText').value.trim();
+  rd.textContent = dream || '아직 적지 않았어요. 천천히 생각해 봐도 좋아요!';
+
+  document.getElementById('resultOverlay').classList.add('show');
+}
+
+// ── 인쇄 ──
+function printResult() {
+  window.print();
+}
+
+// ── 이미지 저장 ──
+function saveAsImage() {
+  const modal = document.getElementById('resultModal');
+  const btns = modal.querySelectorAll('.action-btns, .close-btn, .reset-btn');
+  btns.forEach(b => b.style.display = 'none');
+
+  html2canvas(modal, {
+    scale: 2,
+    backgroundColor: '#ffffff',
+    useCORS: true,
+    logging: false,
+  }).then(canvas => {
+    btns.forEach(b => b.style.display = '');
+    const link = document.createElement('a');
+    const stu = getStudentInfo();
+    const filename = stu.name !== '나' ? `꿈재료카드_${stu.infoLine.replace(/\s/g, '_')}.png` : '꿈재료카드.png';
+    link.download = filename;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }).catch(() => {
+    btns.forEach(b => b.style.display = '');
+    alert('이미지 저장에 실패했어요. 인쇄 기능을 이용해 주세요.');
+  });
+}
+
+// ── 초기화 ──
+function resetAll() {
+  if (!confirm('모든 내용을 지우고 처음부터 다시 시작할까요?')) return;
+  stopCamera();
+  // 학반·이름
+  document.getElementById('studentGrade').value = '';
+  document.getElementById('studentClass').value = '';
+  document.getElementById('studentNum').value = '';
+  document.getElementById('studentName').value = '';
+  // 흥미
+  selectedInterests = new Set();
+  document.getElementById('customInterest').value = '';
+  renderInterests();
+  // 강점
+  STRENGTHS.forEach(s => { strengthValues[s.key] = 5; });
+  renderStrengths();
+  // 가치
+  valueOrder = VALUES.map(v => v.key);
+  renderValues();
+  document.getElementById('valueReason').value = '';
+  // 꿈
+  document.getElementById('dreamText').value = '';
+  document.getElementById('recipeBowl').innerHTML = '';
+  document.getElementById('recipeOwner').textContent = '나의 꿈 재료';
+  // 사진
+  capturedPhotoData = null;
+  document.getElementById('capturedPhoto').style.display = 'none';
+  document.getElementById('cameraVideo').style.display = 'none';
+  document.getElementById('cameraPlaceholder').style.display = 'block';
+  document.getElementById('cameraPlaceholder').textContent = '📷';
+  document.getElementById('btnOpenCam').style.display = 'inline-flex';
+  document.getElementById('btnCapture').style.display = 'none';
+  document.getElementById('btnRetake').style.display = 'none';
+  // 템플릿
+  selectedTheme = 'nature';
+  document.querySelectorAll('.template-card').forEach((c, i) => {
+    c.classList.toggle('selected', i === 0);
+  });
+  // 모달 닫기 & STEP 1
+  document.getElementById('resultOverlay').classList.remove('show');
+  goStep(0);
+}
+
+function closeResult(e) {
+  if (e.target === document.getElementById('resultOverlay')) {
+    document.getElementById('resultOverlay').classList.remove('show');
+  }
+}
+function closeResultBtn() {
+  document.getElementById('resultOverlay').classList.remove('show');
+}
+
+// 시작
+init();
+</script>
+</body>
+</html>
