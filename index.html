@@ -708,19 +708,37 @@
       animation: none !important;
       page-break-inside: avoid !important;
     }
-    .result-modal.theme-nature,
-    .result-modal.theme-ocean,
-    .result-modal.theme-spring,
+    /* 테마별 배경 유지 */
+    .result-modal.theme-nature {
+      background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 50%, #fff8e1 100%) !important;
+    }
+    .result-modal.theme-ocean {
+      background: linear-gradient(135deg, #e3f2fd 0%, #e0f7fa 50%, #f3e5f5 100%) !important;
+    }
+    .result-modal.theme-spring {
+      background: linear-gradient(135deg, #fce4ec 0%, #fff3e0 50%, #fce4ec 100%) !important;
+    }
     .result-modal.theme-galaxy {
-      background: inherit !important;
-      color: inherit !important;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%) !important;
+      color: #e8e8e8 !important;
+    }
+    .result-modal.theme-galaxy .result-section {
+      background: rgba(255,255,255,.08) !important;
+    }
+    .result-modal.theme-galaxy .result-section h3 {
+      color: #e0e0e0 !important;
+    }
+    .result-modal.theme-galaxy .result-text {
+      color: #ccc !important;
+    }
+    .result-modal.theme-galaxy .result-tag {
+      background: rgba(255,255,255,.12) !important;
+      color: #e0e0e0 !important;
     }
     .result-section {
-      background: inherit !important;
       page-break-inside: avoid !important;
     }
     .result-photo {
-      border: 4px solid inherit !important;
       box-shadow: 0 2px 12px rgba(0,0,0,.1) !important;
     }
     .action-btns, .close-btn, .reset-btn { display: none !important; }
