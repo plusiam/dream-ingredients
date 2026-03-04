@@ -1346,37 +1346,110 @@ function printResult() {
 // ── 이미지 저장 ──
 function saveAsImage() {
   const modal = document.getElementById('resultModal');
-  const btns = modal.querySelectorAll('.action-btns, .close-btn, .reset-btn');
-  btns.forEach(b => b.style.display = 'none');
 
-  // 고해상도 이미지를 위한 스케일 설정 (devicePixelRatio 고려)
-  const dpr = window.devicePixelRatio || 1;
-  const scale = Math.max(4, dpr * 2); // 최소 4배, Retina는 더 높게
+  // 테마별 그라데이션 배경 매핑
+  const themeBgMap = {
+    'theme-nature': 'linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 50%, #fff8e1 100%)',
+    'theme-ocean': 'linear-gradient(135deg, #e3f2fd 0%, #e0f7fa 50%, #f3e5f5 100%)',
+    'theme-spring': 'linear-gradient(135deg, #fce4ec 0%, #fff3e0 50%, #fce4ec 100%)',
+    'theme-galaxy': 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+  };
+  // 섹션별 배경색 매핑
+  const sectionBgMap = {
+    'interests': '#EBF0F7', 'strengths': '#E8F5EE',
+    'values': '#FFF8E6', 'dream': '#F3EDF8',
+  };
+  const isGalaxy = modal.classList.contains('theme-galaxy');
+  const textColor = isGalaxy ? '#e8e8e8' : '#2C3E50';
+  const subTextColor = isGalaxy ? '#aaaaaa' : '#6C7A89';
 
-  html2canvas(modal, {
-    scale: scale,
-    backgroundColor: null,
+  // ── 핵심: 모달을 오버레이 밖(body)에 독립 복제 ──
+  // html2canvas가 부모 오버레이의 rgba(0,0,0,.4) 배경까지 렌더링하는 문제 해결
+  const clone = modal.cloneNode(true);
+
+  // 버튼 숨기기
+  clone.querySelectorAll('.action-btns, .close-btn, .reset-btn').forEach(b => b.remove());
+
+  // 클론 스타일: 화면 밖에 위치, 오버레이 영향 없음
+  clone.style.position = 'fixed';
+  clone.style.left = '-9999px';
+  clone.style.top = '0';
+  clone.style.zIndex = '-1';
+  clone.style.width = modal.offsetWidth + 'px';
+  clone.style.maxHeight = 'none';
+  clone.style.overflow = 'visible';
+  clone.style.borderRadius = '20px';
+  clone.style.padding = '32px 28px';
+  clone.style.boxSizing = 'border-box';
+
+  // 테마 그라데이션 배경 명시적 적용
+  let appliedBg = '#ffffff';
+  for (const [cls, grad] of Object.entries(themeBgMap)) {
+    if (modal.classList.contains(cls)) {
+      clone.style.background = grad;
+      appliedBg = null;
+      break;
+    }
+  }
+  if (appliedBg) clone.style.background = appliedBg;
+
+  // 섹션 배경색 명시적 적용
+  clone.querySelectorAll('.result-section').forEach(sec => {
+    if (isGalaxy) {
+      sec.style.backgroundColor = 'rgba(255,255,255,0.08)';
+    } else {
+      for (const [cls, bg] of Object.entries(sectionBgMap)) {
+        if (sec.classList.contains(cls)) { sec.style.backgroundColor = bg; break; }
+      }
+    }
+    sec.style.borderRadius = '14px';
+    sec.style.padding = '16px 18px';
+    sec.style.marginBottom = '12px';
+  });
+
+  // 모든 텍스트 색상 명시적 적용 (CSS 변수 제거)
+  clone.querySelectorAll('.result-text, .result-section p').forEach(el => el.style.color = textColor);
+  clone.querySelectorAll('.result-section h3').forEach(el => el.style.color = textColor);
+  clone.querySelectorAll('.result-info').forEach(el => el.style.color = subTextColor);
+  clone.querySelectorAll('.result-header h2').forEach(el => el.style.color = textColor);
+  clone.querySelectorAll('.result-tag').forEach(el => {
+    el.style.color = isGalaxy ? '#e0e0e0' : '#2C3E50';
+    el.style.backgroundColor = isGalaxy ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.7)';
+    el.style.display = 'inline-block';
+    el.style.padding = '4px 12px';
+    el.style.borderRadius = '20px';
+    el.style.margin = '3px';
+    el.style.fontSize = '13px';
+  });
+
+  // 이모지/헤더 스타일
+  clone.querySelectorAll('.emoji').forEach(el => el.style.fontSize = '48px');
+  clone.querySelectorAll('.result-header').forEach(el => {
+    el.style.textAlign = 'center';
+    el.style.marginBottom = '20px';
+  });
+
+  // body에 직접 추가 (오버레이 밖!)
+  document.body.appendChild(clone);
+
+  html2canvas(clone, {
+    scale: 3,
+    backgroundColor: isGalaxy ? '#1a1a2e' : '#ffffff',
     useCORS: true,
     logging: false,
     allowTaint: true,
     imageTimeout: 0,
-    width: modal.offsetWidth,
-    height: modal.offsetHeight,
-    // 추가 고품질 옵션
-    windowWidth: modal.scrollWidth,
-    windowHeight: modal.scrollHeight,
   }).then(canvas => {
-    btns.forEach(b => b.style.display = '');
+    document.body.removeChild(clone);
     const link = document.createElement('a');
     const stu = getStudentInfo();
     const filename = stu.name !== '나' ? `꿈재료카드_${stu.infoLine.replace(/\s/g, '_')}.png` : '꿈재료카드.png';
     link.download = filename;
-    // PNG 최고 품질로 저장
     link.href = canvas.toDataURL('image/png');
     link.click();
   }).catch(err => {
     console.error('Image capture error:', err);
-    btns.forEach(b => b.style.display = '');
+    if (clone.parentNode) document.body.removeChild(clone);
     alert('이미지 저장에 실패했어요. 인쇄 기능을 이용해 주세요.');
   });
 }
