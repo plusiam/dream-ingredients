@@ -3,9 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
 <title>나의 꿈 재료 찾기 🌱</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
 
   :root {
     --primary: #4A6FA5;
@@ -295,7 +297,26 @@
   .value-rank.normal { background: #e8ecf1; color: var(--text-light); }
   .value-emoji { font-size: 22px; }
   .value-text { font-size: 14px; font-weight: 500; flex: 1; }
-  .value-handle { color: #c5cdd6; font-size: 18px; }
+  .value-handle { color: #c5cdd6; font-size: 18px; cursor: grab; }
+  .value-move-btns { display: flex; flex-direction: column; gap: 2px; margin-left: 4px; }
+  .value-move-btn {
+    width: 24px; height: 20px;
+    border: 1px solid #dde1e6;
+    border-radius: 4px;
+    background: #f4f6f8;
+    color: #6c7a89;
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: background .15s, color .15s;
+  }
+  .value-move-btn:hover { background: var(--primary); color: #fff; }
+  .value-move-btn:active { transform: scale(.92); }
+  .value-move-btn:disabled { opacity: .3; cursor: default; background: #f4f6f8; color: #6c7a89; }
 
   .value-reason { margin-top: 16px; }
   .value-reason label {
@@ -954,8 +975,10 @@
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
 <script>
+(function() {
+'use strict';
 // ── 데이터 ──
 const INTERESTS = [
   { emoji: '📚', label: '읽기·글쓰기' },
@@ -997,6 +1020,37 @@ const VALUES = [
   { emoji: '🤲', label: '나눔·봉사', key: 'sharing' },
 ];
 
+// ── 테마 통합 설정 ──
+const THEME_CONFIG = {
+  nature: {
+    gradient: 'linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 50%, #fff8e1 100%)',
+    textColor: '#2C3E50',
+    subTextColor: '#6C7A89',
+  },
+  ocean: {
+    gradient: 'linear-gradient(135deg, #e3f2fd 0%, #e0f7fa 50%, #f3e5f5 100%)',
+    textColor: '#2C3E50',
+    subTextColor: '#6C7A89',
+  },
+  spring: {
+    gradient: 'linear-gradient(135deg, #fce4ec 0%, #fff3e0 50%, #fce4ec 100%)',
+    textColor: '#2C3E50',
+    subTextColor: '#6C7A89',
+  },
+  galaxy: {
+    gradient: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+    textColor: '#e8e8e8',
+    subTextColor: '#aaaaaa',
+  },
+};
+
+const SECTION_BG = {
+  interests: '#EBF0F7',
+  strengths: '#E8F5EE',
+  values: '#FFF8E6',
+  dream: '#F3EDF8',
+};
+
 // ── 상태 ──
 let currentStep = 0;
 let selectedInterests = new Set();
@@ -1007,8 +1061,33 @@ let capturedPhotoData = null;
 let selectedTheme = 'nature';
 let cameraStream = null;
 
+// ── DOM 캐시 (반복 조회 방지) ──
+const DOM = {};
+
+function cacheDOM() {
+  var ids = [
+    'interestGrid', 'strengthList', 'valueList', 'recipeBowl', 'recipeOwner',
+    'cameraVideo', 'capturedPhoto', 'cameraPlaceholder',
+    'btnOpenCam', 'btnCapture', 'btnRetake',
+    'resultOverlay', 'resultModal', 'customInterest',
+    'studentGrade', 'studentClass', 'studentNum', 'studentName',
+    'resultName', 'resultInfo', 'resultPhotoWrap', 'resultEmoji', 'resultPhoto',
+    'resultInterests', 'resultStrengths', 'resultValues', 'resultDream',
+    'valueReason', 'dreamText',
+  ];
+  ids.forEach(function(id) { DOM[id] = document.getElementById(id); });
+}
+
+// ── 유틸리티 ──
+function escapeHtml(str) {
+  var div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
 // ── 초기화 ──
 function init() {
+  cacheDOM();
   renderInterests();
   renderStrengths();
   renderValues();
@@ -1016,7 +1095,7 @@ function init() {
 
 // ── STEP 1: 흥미 ──
 function renderInterests() {
-  const grid = document.getElementById('interestGrid');
+  const grid = DOM.interestGrid;
   grid.innerHTML = INTERESTS.map((item, i) => `
     <div class="interest-card" data-idx="${i}" onclick="toggleInterest(this, '${item.label}')">
       <span class="check">✓</span>
@@ -1037,22 +1116,32 @@ function toggleInterest(el, label) {
 }
 
 function addCustomInterest() {
-  const input = document.getElementById('customInterest');
+  const input = DOM.customInterest;
   const val = input.value.trim();
-  if (!val) return;
+  if (!val || val.length > 12) return;
   selectedInterests.add(val);
-  const grid = document.getElementById('interestGrid');
+  const grid = DOM.interestGrid;
   const div = document.createElement('div');
   div.className = 'interest-card selected';
   div.onclick = function() { toggleInterest(this, val); };
-  div.innerHTML = `<span class="check">✓</span><span class="emoji">✨</span><span class="label">${val}</span>`;
+  // XSS 방지: textContent 사용
+  const check = document.createElement('span');
+  check.className = 'check';
+  check.textContent = '✓';
+  const emoji = document.createElement('span');
+  emoji.className = 'emoji';
+  emoji.textContent = '✨';
+  const label = document.createElement('span');
+  label.className = 'label';
+  label.textContent = val;
+  div.append(check, emoji, label);
   grid.appendChild(div);
   input.value = '';
 }
 
 // ── STEP 2: 강점 ──
 function renderStrengths() {
-  const list = document.getElementById('strengthList');
+  const list = DOM.strengthList;
   STRENGTHS.forEach(s => { strengthValues[s.key] = 5; });
   list.innerHTML = STRENGTHS.map(s => `
     <div class="strength-item">
@@ -1076,10 +1165,12 @@ function updateStrength(key, val, el) {
 
 // ── STEP 3: 가치관 드래그 정렬 ──
 function renderValues() {
-  const list = document.getElementById('valueList');
+  const list = DOM.valueList;
   list.innerHTML = valueOrder.map((key, i) => {
     const v = VALUES.find(x => x.key === key);
     const rankClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : 'normal';
+    const isFirst = i === 0;
+    const isLast = i === valueOrder.length - 1;
     return `
       <li class="value-item" draggable="true" data-key="${key}"
           ondragstart="dragStart(event)" ondragover="dragOver(event)"
@@ -1088,10 +1179,30 @@ function renderValues() {
         <span class="value-rank ${rankClass}">${i + 1}</span>
         <span class="value-emoji">${v.emoji}</span>
         <span class="value-text">${v.label}</span>
+        <span class="value-move-btns">
+          <button type="button" class="value-move-btn" onclick="moveValueUp('${key}')" ${isFirst ? 'disabled' : ''} aria-label="${v.label} 위로 이동">▲</button>
+          <button type="button" class="value-move-btn" onclick="moveValueDown('${key}')" ${isLast ? 'disabled' : ''} aria-label="${v.label} 아래로 이동">▼</button>
+        </span>
         <span class="value-handle">⠿</span>
       </li>
     `;
   }).join('');
+}
+
+function moveValueUp(key) {
+  var idx = valueOrder.indexOf(key);
+  if (idx <= 0) return;
+  valueOrder.splice(idx, 1);
+  valueOrder.splice(idx - 1, 0, key);
+  renderValues();
+}
+
+function moveValueDown(key) {
+  var idx = valueOrder.indexOf(key);
+  if (idx < 0 || idx >= valueOrder.length - 1) return;
+  valueOrder.splice(idx, 1);
+  valueOrder.splice(idx + 1, 0, key);
+  renderValues();
 }
 
 function dragStart(e) {
@@ -1103,8 +1214,7 @@ function dragOver(e) {
   e.preventDefault();
   const target = e.target.closest('.value-item');
   if (!target || target === dragItem) return;
-  const list = document.getElementById('valueList');
-  const items = [...list.children];
+  const items = [...DOM.valueList.children];
   const dragIdx = items.indexOf(dragItem);
   const targetIdx = items.indexOf(target);
   if (dragIdx < targetIdx) target.after(dragItem);
@@ -1132,8 +1242,7 @@ function touchMove(e) {
   const target = document.elementFromPoint(touch.clientX, touch.clientY);
   const item = target?.closest?.('.value-item');
   if (item && item !== touchEl) {
-    const list = document.getElementById('valueList');
-    const items = [...list.children];
+    const items = [...DOM.valueList.children];
     const dragIdx = items.indexOf(touchEl);
     const targetIdx = items.indexOf(item);
     if (dragIdx < targetIdx) item.after(touchEl);
@@ -1154,91 +1263,138 @@ function updateValueOrder() {
 
 // ── STEP 4: 재료 모으기 ──
 function fillRecipe() {
-  const bowl = document.getElementById('recipeBowl');
+  const bowl = DOM.recipeBowl;
   bowl.innerHTML = '';
+  const frag = document.createDocumentFragment();
+
   selectedInterests.forEach(label => {
-    bowl.innerHTML += `<span class="ingredient-tag tag-interest">${label}</span>`;
+    const span = document.createElement('span');
+    span.className = 'ingredient-tag tag-interest';
+    span.textContent = label;
+    frag.appendChild(span);
   });
+
   const topStrengths = Object.entries(strengthValues).sort((a, b) => b[1] - a[1]).slice(0, 3);
   topStrengths.forEach(([key]) => {
     const s = STRENGTHS.find(x => x.key === key);
-    if (s) bowl.innerHTML += `<span class="ingredient-tag tag-strength">${s.label.split('(')[0]}</span>`;
+    if (s) {
+      const span = document.createElement('span');
+      span.className = 'ingredient-tag tag-strength';
+      span.textContent = s.label.split('(')[0];
+      frag.appendChild(span);
+    }
   });
+
   valueOrder.slice(0, 2).forEach(key => {
     const v = VALUES.find(x => x.key === key);
-    if (v) bowl.innerHTML += `<span class="ingredient-tag tag-value">${v.label}</span>`;
+    if (v) {
+      const span = document.createElement('span');
+      span.className = 'ingredient-tag tag-value';
+      span.textContent = v.label;
+      frag.appendChild(span);
+    }
   });
+
+  bowl.appendChild(frag);
 }
 
 // ── 카메라 기능 ──
 function startCamera() {
-  const video = document.getElementById('cameraVideo');
-  const placeholder = document.getElementById('cameraPlaceholder');
-  const captured = document.getElementById('capturedPhoto');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    alert('이 브라우저에서는 카메라를 사용할 수 없어요.\nHTTPS 환경 또는 최신 브라우저를 이용해 주세요.');
+    return;
+  }
 
   navigator.mediaDevices.getUserMedia({
     video: { facingMode: 'user', width: { ideal: 400 }, height: { ideal: 400 } }
   }).then(stream => {
     cameraStream = stream;
-    video.srcObject = stream;
-    video.style.display = 'block';
-    placeholder.style.display = 'none';
-    captured.style.display = 'none';
-    document.getElementById('btnOpenCam').style.display = 'none';
-    document.getElementById('btnCapture').style.display = 'inline-flex';
-    document.getElementById('btnRetake').style.display = 'none';
+    DOM.cameraVideo.srcObject = stream;
+    DOM.cameraVideo.style.display = 'block';
+    DOM.cameraPlaceholder.style.display = 'none';
+    DOM.capturedPhoto.style.display = 'none';
+    DOM.btnOpenCam.style.display = 'none';
+    DOM.btnCapture.style.display = 'inline-flex';
+    DOM.btnRetake.style.display = 'none';
   }).catch(err => {
-    alert('카메라를 열 수 없습니다.\n브라우저 카메라 권한을 확인해 주세요.');
-    console.error(err);
+    console.error('카메라 오류:', err);
+    var msg = '카메라를 열 수 없습니다.\n';
+    if (err.name === 'NotAllowedError') {
+      msg += '카메라 사용 권한을 허용해 주세요.';
+    } else if (err.name === 'NotFoundError') {
+      msg += '연결된 카메라를 찾을 수 없어요.';
+    } else if (err.name === 'NotReadableError') {
+      msg += '카메라가 다른 앱에서 사용 중일 수 있어요.';
+    } else {
+      msg += '브라우저 설정을 확인해 주세요.';
+    }
+    alert(msg);
   });
 }
 
 function capturePhoto() {
-  const video = document.getElementById('cameraVideo');
-  const canvas = document.createElement('canvas');
-  canvas.width = 400;
-  canvas.height = 400;
-  const ctx = canvas.getContext('2d');
-  // 정사각형 크롭 (중앙 기준)
-  const size = Math.min(video.videoWidth, video.videoHeight);
-  const sx = (video.videoWidth - size) / 2;
-  const sy = (video.videoHeight - size) / 2;
-  ctx.drawImage(video, sx, sy, size, size, 0, 0, 400, 400);
-  capturedPhotoData = canvas.toDataURL('image/png');
+  try {
+    const video = DOM.cameraVideo;
+    if (!video.videoWidth || !video.videoHeight) {
+      alert('카메라가 아직 준비되지 않았어요. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 400;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      alert('사진 캡처에 실패했어요. 다시 시도해 주세요.');
+      return;
+    }
+    // 정사각형 크롭 (중앙 기준)
+    const size = Math.min(video.videoWidth, video.videoHeight);
+    const sx = (video.videoWidth - size) / 2;
+    const sy = (video.videoHeight - size) / 2;
+    ctx.drawImage(video, sx, sy, size, size, 0, 0, 400, 400);
+    capturedPhotoData = canvas.toDataURL('image/png');
 
-  // 카메라 끄기
-  stopCamera();
+    // 카메라 끄기
+    stopCamera();
 
-  // 미리보기 표시
-  const captured = document.getElementById('capturedPhoto');
-  captured.src = capturedPhotoData;
-  captured.style.display = 'block';
-  video.style.display = 'none';
-  document.getElementById('btnCapture').style.display = 'none';
-  document.getElementById('btnRetake').style.display = 'inline-flex';
+    // 미리보기 표시
+    DOM.capturedPhoto.src = capturedPhotoData;
+    DOM.capturedPhoto.style.display = 'block';
+    video.style.display = 'none';
+    DOM.btnCapture.style.display = 'none';
+    DOM.btnRetake.style.display = 'inline-flex';
+  } catch (err) {
+    console.error('사진 캡처 오류:', err);
+    alert('사진 캡처에 실패했어요. 다시 시도해 주세요.');
+  }
 }
 
 function retakePhoto() {
   capturedPhotoData = null;
-  document.getElementById('capturedPhoto').style.display = 'none';
+  DOM.capturedPhoto.style.display = 'none';
   startCamera();
 }
 
 function skipPhoto() {
   capturedPhotoData = null;
   stopCamera();
-  document.getElementById('cameraVideo').style.display = 'none';
-  document.getElementById('capturedPhoto').style.display = 'none';
-  document.getElementById('cameraPlaceholder').style.display = 'block';
-  document.getElementById('cameraPlaceholder').textContent = '😊';
-  document.getElementById('btnOpenCam').style.display = 'inline-flex';
-  document.getElementById('btnCapture').style.display = 'none';
-  document.getElementById('btnRetake').style.display = 'none';
+  DOM.cameraVideo.style.display = 'none';
+  DOM.capturedPhoto.style.display = 'none';
+  DOM.cameraPlaceholder.style.display = 'block';
+  DOM.cameraPlaceholder.textContent = '😊';
+  DOM.btnOpenCam.style.display = 'inline-flex';
+  DOM.btnCapture.style.display = 'none';
+  DOM.btnRetake.style.display = 'none';
 }
 
 function stopCamera() {
-  if (cameraStream) {
-    cameraStream.getTracks().forEach(t => t.stop());
+  try {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(t => t.stop());
+      cameraStream = null;
+    }
+  } catch (err) {
+    console.error('카메라 종료 오류:', err);
     cameraStream = null;
   }
 }
@@ -1252,10 +1408,10 @@ function selectTemplate(el) {
 
 // ── 학반 정보 헬퍼 ──
 function getStudentInfo() {
-  const grade = document.getElementById('studentGrade').value.trim();
-  const cls = document.getElementById('studentClass').value.trim();
-  const num = document.getElementById('studentNum').value.trim();
-  const name = document.getElementById('studentName').value.trim();
+  const grade = DOM.studentGrade.value.trim();
+  const cls = DOM.studentClass.value.trim();
+  const num = DOM.studentNum.value.trim();
+  const name = DOM.studentName.value.trim();
   let info = '';
   if (grade) info += `${grade}학년 `;
   if (cls) info += `${cls}반 `;
@@ -1288,33 +1444,31 @@ function showResult() {
   stopCamera(); // 카메라 끄기
 
   const stu = getStudentInfo();
-  document.getElementById('resultName').textContent = `${stu.name}의 꿈 재료 카드`;
-  document.getElementById('resultInfo').textContent = stu.infoLine ? `📋 ${stu.infoLine}` : '';
+  DOM.resultName.textContent = `${stu.name}의 꿈 재료 카드`;
+  DOM.resultInfo.textContent = stu.infoLine ? `📋 ${stu.infoLine}` : '';
 
   // 사진 표시
-  const photoWrap = document.getElementById('resultPhotoWrap');
-  const resultEmoji = document.getElementById('resultEmoji');
   if (capturedPhotoData) {
-    document.getElementById('resultPhoto').src = capturedPhotoData;
-    photoWrap.style.display = 'block';
-    resultEmoji.style.display = 'none';
+    DOM.resultPhoto.src = capturedPhotoData;
+    DOM.resultPhotoWrap.style.display = 'block';
+    DOM.resultEmoji.style.display = 'none';
   } else {
-    photoWrap.style.display = 'none';
-    resultEmoji.style.display = 'block';
+    DOM.resultPhotoWrap.style.display = 'none';
+    DOM.resultEmoji.style.display = 'block';
   }
 
   // 테마 적용
-  const modal = document.getElementById('resultModal');
+  const modal = DOM.resultModal;
   modal.className = 'result-modal theme-' + selectedTheme;
 
   // 흥미
-  const ri = document.getElementById('resultInterests');
+  const ri = DOM.resultInterests;
   ri.innerHTML = selectedInterests.size > 0
     ? [...selectedInterests].map(l => `<span class="result-tag">${l}</span>`).join('')
     : '<span class="result-tag">아직 선택하지 않았어요</span>';
 
   // 강점 TOP 3
-  const rs = document.getElementById('resultStrengths');
+  const rs = DOM.resultStrengths;
   const topS = Object.entries(strengthValues).sort((a, b) => b[1] - a[1]).slice(0, 3);
   rs.innerHTML = topS.map(([key, val]) => {
     const s = STRENGTHS.find(x => x.key === key);
@@ -1322,20 +1476,20 @@ function showResult() {
   }).join('');
 
   // 가치
-  const rv = document.getElementById('resultValues');
+  const rv = DOM.resultValues;
   const top3v = valueOrder.slice(0, 3).map((key, i) => {
     const v = VALUES.find(x => x.key === key);
     return `${i + 1}위 ${v.emoji} ${v.label}`;
   });
-  const reason = document.getElementById('valueReason').value.trim();
-  rv.innerHTML = top3v.join(' · ') + (reason ? `<br><br><em>"${reason}"</em>` : '');
+  const reason = DOM.valueReason.value.trim();
+  rv.innerHTML = top3v.join(' · ') + (reason ? `<br><br><em>"${escapeHtml(reason)}"</em>` : '');
 
   // 꿈
-  const rd = document.getElementById('resultDream');
-  const dream = document.getElementById('dreamText').value.trim();
+  const rd = DOM.resultDream;
+  const dream = DOM.dreamText.value.trim();
   rd.textContent = dream || '아직 적지 않았어요. 천천히 생각해 봐도 좋아요!';
 
-  document.getElementById('resultOverlay').classList.add('show');
+  DOM.resultOverlay.classList.add('show');
 }
 
 // ── 인쇄 ──
@@ -1345,23 +1499,18 @@ function printResult() {
 
 // ── 이미지 저장 ──
 function saveAsImage() {
-  const modal = document.getElementById('resultModal');
+  if (typeof html2canvas !== 'function') {
+    alert('이미지 저장 기능을 불러오는 중이에요.\n잠시 후 다시 시도해 주세요.');
+    return;
+  }
+  const modal = DOM.resultModal;
 
-  // 테마별 그라데이션 배경 매핑
-  const themeBgMap = {
-    'theme-nature': 'linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 50%, #fff8e1 100%)',
-    'theme-ocean': 'linear-gradient(135deg, #e3f2fd 0%, #e0f7fa 50%, #f3e5f5 100%)',
-    'theme-spring': 'linear-gradient(135deg, #fce4ec 0%, #fff3e0 50%, #fce4ec 100%)',
-    'theme-galaxy': 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
-  };
-  // 섹션별 배경색 매핑
-  const sectionBgMap = {
-    'interests': '#EBF0F7', 'strengths': '#E8F5EE',
-    'values': '#FFF8E6', 'dream': '#F3EDF8',
-  };
-  const isGalaxy = modal.classList.contains('theme-galaxy');
-  const textColor = isGalaxy ? '#e8e8e8' : '#2C3E50';
-  const subTextColor = isGalaxy ? '#aaaaaa' : '#6C7A89';
+  // 통합 테마 설정 참조
+  const themeKey = selectedTheme || 'nature';
+  const theme = THEME_CONFIG[themeKey] || THEME_CONFIG.nature;
+  const isGalaxy = themeKey === 'galaxy';
+  const textColor = theme.textColor;
+  const subTextColor = theme.subTextColor;
 
   // ── 핵심: 모달을 오버레이 밖(body)에 독립 복제 ──
   // html2canvas가 부모 오버레이의 rgba(0,0,0,.4) 배경까지 렌더링하는 문제 해결
@@ -1383,22 +1532,14 @@ function saveAsImage() {
   clone.style.boxSizing = 'border-box';
 
   // 테마 그라데이션 배경 명시적 적용
-  let appliedBg = '#ffffff';
-  for (const [cls, grad] of Object.entries(themeBgMap)) {
-    if (modal.classList.contains(cls)) {
-      clone.style.background = grad;
-      appliedBg = null;
-      break;
-    }
-  }
-  if (appliedBg) clone.style.background = appliedBg;
+  clone.style.background = theme.gradient;
 
   // 섹션 배경색 명시적 적용
   clone.querySelectorAll('.result-section').forEach(sec => {
     if (isGalaxy) {
       sec.style.backgroundColor = 'rgba(255,255,255,0.08)';
     } else {
-      for (const [cls, bg] of Object.entries(sectionBgMap)) {
+      for (const [cls, bg] of Object.entries(SECTION_BG)) {
         if (sec.classList.contains(cls)) { sec.style.backgroundColor = bg; break; }
       }
     }
@@ -1432,8 +1573,11 @@ function saveAsImage() {
   // body에 직접 추가 (오버레이 밖!)
   document.body.appendChild(clone);
 
+  // 모바일: 메모리 절약을 위해 scale 축소
+  var canvasScale = window.innerWidth <= 768 ? 2 : 3;
+
   html2canvas(clone, {
-    scale: 3,
+    scale: canvasScale,
     backgroundColor: isGalaxy ? '#1a1a2e' : '#ffffff',
     useCORS: true,
     logging: false,
@@ -1459,13 +1603,13 @@ function resetAll() {
   if (!confirm('모든 내용을 지우고 처음부터 다시 시작할까요?')) return;
   stopCamera();
   // 학반·이름
-  document.getElementById('studentGrade').value = '';
-  document.getElementById('studentClass').value = '';
-  document.getElementById('studentNum').value = '';
-  document.getElementById('studentName').value = '';
+  DOM.studentGrade.value = '';
+  DOM.studentClass.value = '';
+  DOM.studentNum.value = '';
+  DOM.studentName.value = '';
   // 흥미
   selectedInterests = new Set();
-  document.getElementById('customInterest').value = '';
+  DOM.customInterest.value = '';
   renderInterests();
   // 강점
   STRENGTHS.forEach(s => { strengthValues[s.key] = 5; });
@@ -1473,41 +1617,50 @@ function resetAll() {
   // 가치
   valueOrder = VALUES.map(v => v.key);
   renderValues();
-  document.getElementById('valueReason').value = '';
+  DOM.valueReason.value = '';
   // 꿈
-  document.getElementById('dreamText').value = '';
-  document.getElementById('recipeBowl').innerHTML = '';
-  document.getElementById('recipeOwner').textContent = '나의 꿈 재료';
+  DOM.dreamText.value = '';
+  DOM.recipeBowl.innerHTML = '';
+  DOM.recipeOwner.textContent = '나의 꿈 재료';
   // 사진
   capturedPhotoData = null;
-  document.getElementById('capturedPhoto').style.display = 'none';
-  document.getElementById('cameraVideo').style.display = 'none';
-  document.getElementById('cameraPlaceholder').style.display = 'block';
-  document.getElementById('cameraPlaceholder').textContent = '📷';
-  document.getElementById('btnOpenCam').style.display = 'inline-flex';
-  document.getElementById('btnCapture').style.display = 'none';
-  document.getElementById('btnRetake').style.display = 'none';
+  DOM.capturedPhoto.style.display = 'none';
+  DOM.cameraVideo.style.display = 'none';
+  DOM.cameraPlaceholder.style.display = 'block';
+  DOM.cameraPlaceholder.textContent = '📷';
+  DOM.btnOpenCam.style.display = 'inline-flex';
+  DOM.btnCapture.style.display = 'none';
+  DOM.btnRetake.style.display = 'none';
   // 템플릿
   selectedTheme = 'nature';
   document.querySelectorAll('.template-card').forEach((c, i) => {
     c.classList.toggle('selected', i === 0);
   });
   // 모달 닫기 & STEP 1
-  document.getElementById('resultOverlay').classList.remove('show');
+  DOM.resultOverlay.classList.remove('show');
   goStep(0);
 }
 
 function closeResult(e) {
-  if (e.target === document.getElementById('resultOverlay')) {
-    document.getElementById('resultOverlay').classList.remove('show');
+  if (e.target === DOM.resultOverlay) {
+    DOM.resultOverlay.classList.remove('show');
   }
 }
 function closeResultBtn() {
-  document.getElementById('resultOverlay').classList.remove('show');
+  DOM.resultOverlay.classList.remove('show');
 }
+
+// ── HTML에서 호출하는 함수 노출 ──
+Object.assign(window, {
+  goStep, resetAll, addCustomInterest, toggleInterest, updateStrength,
+  moveValueUp, moveValueDown,
+  startCamera, capturePhoto, retakePhoto, skipPhoto, selectTemplate,
+  showResult, printResult, saveAsImage, closeResult, closeResultBtn,
+});
 
 // 시작
 init();
+})();
 </script>
 </body>
 </html>
